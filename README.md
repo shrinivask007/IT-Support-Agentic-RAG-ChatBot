@@ -140,6 +140,8 @@ IT-Support-Agentic-RAG-ChatBot/
 
 ## 🚀 Getting Started
 
+> 📚 **More details:** separate README files for the backend and frontend live in their folders — see [`backend/README.md`](backend/README.md) for API endpoints, guardrails, and backend internals, and [`Frontend/README.md`](Frontend/README.md) for frontend setup and structure.
+
 ### Prerequisites
 
 - Python **3.14+** and [`uv`](https://docs.astral.sh/uv/)
