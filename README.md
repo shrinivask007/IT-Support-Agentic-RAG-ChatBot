@@ -344,6 +344,18 @@ Detected types are reported in the workflow trace and surfaced as a `pii_detecte
 
 ---
 
+## 🚀 Future Improvements
+
+- **Automated evaluation & citation verification** — add a golden set of IT support questions with expected sources, and validate after generation that every inline `[n]` marker maps to a real retrieved chunk (retry/reject on mismatch or missing citations) instead of relying on prompt instructions alone.
+- **Confidence gate & human escalation** — use per-citation similarity scores as a routing signal: when the top internal match is weak (and web results don't corroborate), ask a clarifying question or escalate to a human ticket with the retrieved sources and scores attached.
+- **Output-side PII scrubbing** — current redaction covers the user query before retrieval; extend it to scan final answers and retrieved context so PII coming from uploaded KB documents or live web results cannot surface or be stored in the cache/history. Where possible, scrub sensitive fields at ingest time.
+- **Persistent conversation memory** — replace the in-memory `MemorySaver` with LangGraph's SQLite checkpointer (`langgraph-checkpoint-sqlite`), include recent turns in the prompt for follow-up questions, and make retrieval history-aware by rewriting follow-ups into standalone search queries.
+- **Smarter web-search routing** — auto-enable Tavily (and surface the reason in the trace) when Pinecone top scores are below a threshold or the query asks for current/time-sensitive information, instead of relying only on the user toggle.
+- **Cache invalidation** — the LiteLLM cache is exact-match with a 1-hour TTL and is not cleared on document upload; add a document-version/hash salt to prompts and move to a Redis-backed cache if running multiple workers.
+- **Prompt-injection & abuse guardrails** — add input length limits, instruction-override pattern checks, off-topic detection, URL/domain filtering for pasted links, and treat retrieved KB chunks and web results as untrusted data rather than instructions.
+- **Source recency & document versioning** — capture publish dates for Tavily results and document version/hash metadata for KB chunks, expose them in citations, and enforce internal-KB-versus-web precedence in code with seeded conflict tests.
+- **Prompt & model versioning** — version prompts in the trace and run the evaluation set whenever a prompt changes or the fallback provider switches, so answer quality stays consistent across Gemini, Groq, and OpenRouter.
+
 ---
 
 ## 🔍 Troubleshooting
