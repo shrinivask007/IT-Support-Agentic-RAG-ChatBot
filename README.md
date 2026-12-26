@@ -225,23 +225,6 @@ export const UPLOAD_ENDPOINT = '/api/upload';
 
 ---
 
-## 🛡️ Guardrails
-
-`backend/guardrails.py` scans every query before retrieval and replaces sensitive values with `[REDACTED_<TYPE>]`:
-
-| PII Type | Example Pattern |
-|---|---|
-| `EMAIL` | `user@example.com` |
-| `PHONE` | `555-123-4567` |
-| `SSN` | `123-45-6789` |
-| `CREDIT_CARD` | `1234 5678 9012 3456` |
-| `AADHAAR` | `1234 5678 9012` |
-| `PAN` | `ABCDE1234F` |
-
-Detected types are reported in the workflow trace and surfaced as a `pii_detected: true/false` badge in the chat UI.
-
----
-
 ## 🚀 Future Improvements
 
 - **Evaluation** — golden-set accuracy and citation validation tests.

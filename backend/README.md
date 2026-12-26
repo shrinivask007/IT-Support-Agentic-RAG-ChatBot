@@ -245,7 +245,7 @@ Response:
 | `AADHAAR` | `1234 5678 9012` |
 | `PAN` | `ABCDE1234F` |
 
-Detected types are appended to the guardrail trace text (e.g. `pii_detected: true (EMAIL, PHONE redacted)`).
+Detected types are appended to the guardrail trace text (e.g. `pii_detected: true (EMAIL, PHONE redacted)`) and surfaced as a `pii_detected: true/false` badge in the chat UI.
 
 ---
 
