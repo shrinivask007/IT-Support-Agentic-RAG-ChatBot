@@ -154,6 +154,20 @@ Configured in `config.py` as `LLM_MODELS`:
 | `POST` | `/api/chat` | Runs the LangGraph workflow and returns answer + citations + trace. |
 | `POST` | `/api/upload` | Uploads and ingests a `.pdf` / `.txt` / `.docx` file into Pinecone. |
 
+### `GET /health`
+
+```json
+{ "status": "ok" }
+```
+
+### `GET /v1/models`
+
+Model listing stub (static OK response).
+
+```json
+{ "status": "ok" }
+```
+
 ### `POST /api/chat`
 
 Request fields:
@@ -165,6 +179,20 @@ Request fields:
 | `use_web_search` | bool | `true` | Toggles the Tavily node. |
 | `tavily_max_results` | int (1–10) | `3` | Passed to Tavily. |
 | `pinecone_top_k` | int (1–10) | `4` | Accepted by the request schema; retrieval currently uses `RAG_TOP_K` from `config.py`. |
+
+Example:
+
+```bash
+curl -X POST http://localhost:8000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "What is the remote working policy?",
+    "thread_id": "session-1",
+    "use_web_search": true,
+    "tavily_max_results": 3,
+    "pinecone_top_k": 4
+  }'
+```
 
 Response:
 
