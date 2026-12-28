@@ -41,17 +41,27 @@ cp backend/.env.example backend/.env
 Then fill in:
 
 ```env
+# Pinecone (Vector DB)
 PINECONE_API_KEY=your_pinecone_api_key
+PINECONE_ENVIRONMENT=us-east-1
 PINECONE_INDEX_NAME=rag-index
 
+# Tavily (Web Search)
 TAVILY_API_KEY=your_tavily_api_key
 
+# Embeddings & retrieval
+DOC_SOURCE_DIR=data
+EMBED_MODEL=sentence-transformers/all-MiniLM-L6-v2
+RAG_TOP_K=4
+DEFAULT_SIMILARITY_THRESHOLD=60
+
+# LLM providers (LiteLLM fallback chain: Gemini -> Groq -> OpenRouter)
 GOOGLE_API_KEY=your_google_api_key
 GROQ_API_KEY=your_groq_api_key
 OPENROUTER_API_KEY=your_openrouter_api_key
 ```
 
-> `backend/config.py` loads `.env` via `load_dotenv(Path(__file__).resolve().parent / ".env")`, so it works no matter which directory you launch the server from.
+> `backend/config.py` loads `.env` relative to itself, so it works no matter which directory you launch the server from.
 
 ### 3. Ingest sample documents (optional)
 

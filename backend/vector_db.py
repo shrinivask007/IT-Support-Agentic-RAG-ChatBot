@@ -1,7 +1,7 @@
 from pinecone import Pinecone, ServerlessSpec
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_pinecone import PineconeVectorStore
-from config import PINECONE_API_KEY, PINECONE_INDEX_NAME, EMBED_MODEL, RAG_TOP_K
+from config import PINECONE_API_KEY, PINECONE_INDEX_NAME, EMBED_MODEL, RAG_TOP_K, PINECONE_ENVIRONMENT
 
 embeddings = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
 
@@ -15,7 +15,7 @@ def get_vectorstore() -> PineconeVectorStore:
             name=PINECONE_INDEX_NAME,
             dimension=384,  # all-MiniLM-L6-v2 output size
             metric="cosine",
-            spec=ServerlessSpec(cloud="aws", region="us-east-1"),
+            spec=ServerlessSpec(cloud="aws", region=PINECONE_ENVIRONMENT),
         )
 
     return PineconeVectorStore(

@@ -154,23 +154,32 @@ IT-Support-Agentic-RAG-ChatBot/
 
 ### 1. Configure the Backend Environment
 
-Create `backend/.env` with the following variables:
+Create `backend/.env` (or copy `backend/.env.example`) with the following variables:
 
 ```env
-# Vector DB
+# Pinecone (Vector DB)
 PINECONE_API_KEY=your_pinecone_api_key
+PINECONE_ENVIRONMENT=us-east-1
 PINECONE_INDEX_NAME=rag-index
 
-# Web Search
+# Tavily (Web Search)
 TAVILY_API_KEY=your_tavily_api_key
 
-# LLM providers (LiteLLM fallback chain: Gemini → Groq → OpenRouter)
+# Embeddings & retrieval
+DOC_SOURCE_DIR=data
+EMBED_MODEL=sentence-transformers/all-MiniLM-L6-v2
+RAG_TOP_K=4
+DEFAULT_SIMILARITY_THRESHOLD=60
+
+# LLM providers (LiteLLM fallback chain: Gemini -> Groq -> OpenRouter)
 GOOGLE_API_KEY=your_google_api_key
 GROQ_API_KEY=your_groq_api_key
 OPENROUTER_API_KEY=your_openrouter_api_key
 ```
 
-> `PINECONE_INDEX_NAME` defaults to `rag-index`. The index is created automatically (AWS `us-east-1`, cosine, 384 dims) on first use if it does not exist.
+> `PINECONE_INDEX_NAME` defaults to `rag-index` and `PINECONE_ENVIRONMENT` sets the Pinecone region (`us-east-1`). The index is created automatically (AWS, cosine, 384 dims) on first use if it does not exist.
+>
+> `RAG_TOP_K` is the default retrieval depth (the UI/API `pinecone_top_k` overrides it per request), and `DEFAULT_SIMILARITY_THRESHOLD` is the default Auto-mode web-search cutoff (`0–100`).
 >
 > `backend/config.py` loads `backend/.env` relative to itself, so the backend works regardless of the working directory you launch it from.
 

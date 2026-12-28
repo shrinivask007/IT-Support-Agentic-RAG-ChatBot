@@ -7,6 +7,7 @@ from langchain_community.document_loaders import (
 )
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from vector_db import get_vectorstore
+from config import DOC_SOURCE_DIR
 
 LOADERS = {
     ".pdf": PyPDFLoader,
@@ -58,4 +59,4 @@ def ingest_documents(target_path: str, chunk_size: int = 800, chunk_overlap: int
 if __name__ == "__main__":
     # Pass either a single file or a folder path
    #ingest_documents(r".\data")  # If running from inside
-   ingest_documents(r"backend\data")  #If running from the project root:
+   ingest_documents(str(Path(__file__).resolve().parent / DOC_SOURCE_DIR))  # If running from the project root:

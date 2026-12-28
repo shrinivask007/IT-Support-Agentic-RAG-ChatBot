@@ -7,13 +7,15 @@ env_path = Path(__file__).resolve().parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 PINECONE_API_KEY = os.getenv("PINECONE_API_KEY")
+PINECONE_ENVIRONMENT = os.getenv("PINECONE_ENVIRONMENT", "us-east-1")
 PINECONE_INDEX_NAME = os.getenv("PINECONE_INDEX_NAME", "rag-index")
 
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
-EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"  # 384-dim vectors
-RAG_TOP_K = int(os.getenv("RAG_TOP_K", 4))
-DEFAULT_SIMILARITY_THRESHOLD = float(os.getenv("DEFAULT_SIMILARITY_THRESHOLD", 60))
+DOC_SOURCE_DIR = os.getenv("DOC_SOURCE_DIR", "data")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+RAG_TOP_K = os.getenv("RAG_TOP_K")
+DEFAULT_SIMILARITY_THRESHOLD =os.getenv("DEFAULT_SIMILARITY_THRESHOLD")
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
