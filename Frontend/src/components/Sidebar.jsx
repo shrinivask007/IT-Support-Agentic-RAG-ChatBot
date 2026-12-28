@@ -9,8 +9,10 @@ export default function Sidebar({
   onUpload,
   pineconeTopK,
   setPineconeTopK,
-  useWebSearch,
-  setUseWebSearch,
+  webSearchMode,
+  setWebSearchMode,
+  similarityThreshold,
+  setSimilarityThreshold,
   tavilyMaxResults,
   setTavilyMaxResults,
   onOpenPayload,
@@ -137,14 +139,6 @@ export default function Sidebar({
                 className="num-input"
               />
             </div>
-            <input
-              type="range"
-              min={1}
-              max={10}
-              value={pineconeTopK}
-              onChange={(e) => setPineconeTopK(Number(e.target.value))}
-              className="range-input"
-            />
           </div>
 
           <p className="helper-mono">Index: {INDEX_NAME} · configured on server</p>
@@ -157,17 +151,52 @@ export default function Sidebar({
               <span className="dot sky" />
               <h2 className="section-title">Web Search (Tavily)</h2>
             </div>
-            <label className="switch" title="Toggle use_web_search">
-              <input
-                type="checkbox"
-                checked={useWebSearch}
-                onChange={(e) => setUseWebSearch(e.target.checked)}
-              />
-              <span className="switch-slider" />
-            </label>
+            <span className="kb-badge">web_search_mode</span>
           </div>
 
-          <div className={!useWebSearch ? 'disabled-block' : ''}>
+          <div className="mode-segment" role="group" aria-label="Web search mode">
+            {[
+              { id: 'off', label: 'Off' },
+              { id: 'auto', label: 'Auto' },
+              { id: 'on', label: 'On' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={webSearchMode === m.id ? 'mode-btn active' : 'mode-btn'}
+                onClick={() => setWebSearchMode(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {webSearchMode === 'auto' && (
+            <div className="auto-threshold-block">
+              <div className="control-row">
+                <label className="control-label">
+                  Similarity Threshold cutoff <span className="control-sub">(%)</span>
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={similarityThreshold}
+                  onChange={(e) =>
+                    setSimilarityThreshold(
+                      Math.max(0, Math.min(100, Number(e.target.value) || 0))
+                    )
+                  }
+                  className="num-input"
+                />
+              </div>
+              <p className="helper-mono">
+                Tavily runs when top KB match is below {similarityThreshold}%
+              </p>
+            </div>
+          )}
+
+          <div className={webSearchMode === 'off' ? 'disabled-block' : ''}>
             <div className="control-row">
               <label className="control-label">
                 Max Results <span className="control-sub">(tavily_max_results)</span>
@@ -176,13 +205,19 @@ export default function Sidebar({
                 type="number"
                 min={1}
                 max={10}
-                disabled={!useWebSearch}
+                disabled={webSearchMode === 'off'}
                 value={tavilyMaxResults}
                 onChange={(e) => setTavilyMaxResults(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
                 className="num-input"
               />
             </div>
-            <p className="helper-mono">Maps directly to use_web_search</p>
+            <p className="helper-mono">
+              {webSearchMode === 'auto'
+                ? `Auto: Tavily fires below ${similarityThreshold}% similarity`
+                : webSearchMode === 'on'
+                ? 'Manual override: Tavily always runs'
+                : 'Tavily skipped for all queries'}
+            </p>
           </div>
         </section>
       </div>

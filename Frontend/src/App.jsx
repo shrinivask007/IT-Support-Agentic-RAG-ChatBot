@@ -18,7 +18,8 @@ export default function App() {
   // Left sidebar state
   const [files, setFiles] = useState(STATIC_FILES);
   const [pineconeTopK, setPineconeTopK] = useState(4);
-  const [useWebSearch, setUseWebSearch] = useState(true);
+  const [webSearchMode, setWebSearchMode] = useState('auto'); // 'off' | 'auto' | 'on'
+  const [similarityThreshold, setSimilarityThreshold] = useState(60);
   const [tavilyMaxResults, setTavilyMaxResults] = useState(3);
 
   // Chat state
@@ -56,7 +57,8 @@ export default function App() {
   const chatPayload = {
     query: query.trim() || DEFAULT_QUERY,
     thread_id: threadId,
-    use_web_search: useWebSearch,
+    web_search_mode: webSearchMode,
+    similarity_threshold: Number(similarityThreshold) || 60,
     tavily_max_results: Number(tavilyMaxResults) || 3,
     pinecone_top_k: Number(pineconeTopK) || 4,
   };
@@ -217,8 +219,10 @@ export default function App() {
             onUpload={handleUpload}
             pineconeTopK={pineconeTopK}
             setPineconeTopK={setPineconeTopK}
-            useWebSearch={useWebSearch}
-            setUseWebSearch={setUseWebSearch}
+            webSearchMode={webSearchMode}
+            setWebSearchMode={setWebSearchMode}
+            similarityThreshold={similarityThreshold}
+            setSimilarityThreshold={setSimilarityThreshold}
             tavilyMaxResults={tavilyMaxResults}
             setTavilyMaxResults={setTavilyMaxResults}
             onOpenPayload={() => setShowPayload(true)}
@@ -231,7 +235,8 @@ export default function App() {
           setQuery={setQuery}
           loading={loading}
           pineconeTopK={pineconeTopK}
-          useWebSearch={useWebSearch}
+          webSearchMode={webSearchMode}
+          similarityThreshold={similarityThreshold}
           tavilyMaxResults={tavilyMaxResults}
           onSend={handleSend}
           onInspectTrace={(msg) => {

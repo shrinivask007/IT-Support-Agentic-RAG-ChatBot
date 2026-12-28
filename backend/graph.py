@@ -1,6 +1,6 @@
 """
 Defines the LangGraph workflow:
-START → pii_guardrail → pinecone → (if use_web_search is True) → web_search → generate → END
+START → pii_guardrail → pinecone → (web_search when enabled/needed) → generate → END
 Every node appends a {"heading": ..., "text": ...} entry to workflow_trace for the frontend sidebar.
 """
 from typing import TypedDict, List, Dict, Any, Annotated
@@ -12,7 +12,7 @@ from langchain_core.messages import HumanMessage, AIMessage
 from litellm.caching.caching import Cache
 
 from guardrails import mask_pii
-from config import LLM_MODELS, RAG_TOP_K
+from config import LLM_MODELS, RAG_TOP_K,DEFAULT_SIMILARITY_THRESHOLD
 from vector_db import search_pinecone
 from web_search import search_tavily
 
@@ -27,6 +27,9 @@ class RAGState(TypedDict):
     messages: Annotated[list, add_messages]
     query: str
     use_web_search: bool
+    web_search_mode: str
+    similarity_threshold: float
+    pinecone_top_k: int
     tavily_max_results: int
     pinecone_docs: List[Dict[str, Any]]
     tavily_docs: List[Dict[str, Any]]
@@ -39,9 +42,9 @@ class RAGState(TypedDict):
 def pii_node(state: RAGState) -> Dict[str, Any]:
     clean_query, found = mask_pii(state["query"])
     if found:
-        detail = f"pii_detected: true ({', '.join(found)} redacted)"
+        detail = f"PII_Detection: true ({', '.join(found)} redacted)"
     else:
-        detail = "pii_detected: false"
+        detail = "PII_Detection: false"
 
     return {
         "query": clean_query,
@@ -55,22 +58,42 @@ def pii_node(state: RAGState) -> Dict[str, Any]:
 
 
 def pinecone_node(state: RAGState) -> Dict[str, Any]:
-    docs, trace = search_pinecone(state["query"], top_k=RAG_TOP_K)
+    top_k = state.get("pinecone_top_k", RAG_TOP_K)
+    docs, trace = search_pinecone(state["query"], top_k=top_k)
     return {
         "pinecone_docs": docs,
         "workflow_trace": state.get("workflow_trace", []) + [trace],
     }
 
 
+def decide_web_search(state: RAGState) -> tuple[bool, str]:
+    """Return (should_call_tavily, trace_reason). Falls back to legacy use_web_search when no mode is set."""
+    mode = state.get("web_search_mode") or (
+        "on" if state.get("use_web_search", False) else "off"
+    )
+    if mode == "on":
+        return True, "manual toggle ON"
+    if mode == "off":
+        return False, "toggle OFF"
+
+    threshold = float(state.get("similarity_threshold", DEFAULT_SIMILARITY_THRESHOLD))
+    docs = state.get("pinecone_docs", [])
+    top_score = max((d["score_pct"] for d in docs), default=0.0)
+    if not docs or top_score < threshold:
+        return True, f"auto: top KB match {top_score:.1f}% < {threshold:.1f}% threshold"
+    return False, f"auto: top KB match {top_score:.1f}% >= {threshold:.1f}% threshold"
+
+
 def route_after_pinecone(state: RAGState) -> str:
-    if state.get("use_web_search", False):
-        return "web_search"
-    return "generate"
+    use_web_search, _ = decide_web_search(state)
+    return "web_search" if use_web_search else "generate"
 
 
 def tavily_node(state: RAGState) -> Dict[str, Any]:
     max_res = state.get("tavily_max_results", 3)
     docs, trace = search_tavily(state["query"], max_results=max_res)
+    _, reason = decide_web_search(state)
+    trace["text"] = f"{trace['text']} — {reason}"
     return {
         "tavily_docs": docs,
         "workflow_trace": state.get("workflow_trace", []) + [trace],
@@ -80,6 +103,13 @@ def tavily_node(state: RAGState) -> Dict[str, Any]:
 def generate_node(state: RAGState) -> Dict[str, Any]:
     p_docs = state.get("pinecone_docs", [])
     t_docs = state.get("tavily_docs", [])
+
+    # In Auto mode, drop KB chunks below the similarity cutoff so weak local
+    # matches don't stay authoritative after routing to Tavily.
+    if (state.get("web_search_mode") or "") == "auto":
+        threshold = float(state.get("similarity_threshold", DEFAULT_SIMILARITY_THRESHOLD))
+        p_docs = [d for d in p_docs if d["score_pct"] >= threshold]
+
     all_docs = p_docs + t_docs
 
     context_blocks = []
@@ -130,10 +160,11 @@ def generate_node(state: RAGState) -> Dict[str, Any]:
     cache_hit = bool(response._hidden_params.get("cache_hit"))
 
     trace = list(state.get("workflow_trace", []))
-    if not state.get("use_web_search", False):
+    use_web_search, routing_reason = decide_web_search(state)
+    if not use_web_search:
         trace.append({
             "heading": "Tavily Web Search",
-            "text": "Skipped (web search toggle is OFF)",
+            "text": f"Skipped ({routing_reason})",
         })
 
     trace.append({

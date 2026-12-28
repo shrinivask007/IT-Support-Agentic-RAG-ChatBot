@@ -4,6 +4,9 @@ def ask_rag(
     query: str,
     thread_id: str = "session-1",
     use_web_search: bool = True,
+    web_search_mode: str | None = None,
+    similarity_threshold: float = 60.0,
+    pinecone_top_k: int = 4,
     tavily_max_results: int = 3,
 ):
     config = {"configurable": {"thread_id": thread_id}}
@@ -11,6 +14,9 @@ def ask_rag(
     initial_state = {
         "query": query,
         "use_web_search": use_web_search,
+        "web_search_mode": web_search_mode or ("on" if use_web_search else "off"),
+        "similarity_threshold": similarity_threshold,
+        "pinecone_top_k": pinecone_top_k,
         "tavily_max_results": tavily_max_results,
         "pinecone_docs": [],
         "tavily_docs": [],   # Cleared each turn so old web results don't persist

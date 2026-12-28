@@ -2,7 +2,7 @@ from pathlib import Path
 import gc
 import shutil
 from contextlib import suppress
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,9 +29,11 @@ app.add_middleware(
 class ChatRequest(BaseModel):
     query: str
     thread_id: str = "session-1"
-    use_web_search: bool = True
+    use_web_search: bool = True  # legacy fallback when web_search_mode is omitted
+    web_search_mode: Optional[Literal["on", "off", "auto"]] = None
+    similarity_threshold: float = Field(default=60.0, ge=0, le=100)
     tavily_max_results: int = Field(default=3, ge=1, le=10)
-    pinecone_top_k: int = Field(default=3, ge=1, le=10)
+    pinecone_top_k: int = Field(default=4, ge=1, le=10)
 
 
 class ChatResponse(BaseModel):
@@ -56,6 +58,9 @@ def chat(req: ChatRequest):
         initial_state = {
             "query": req.query,
             "use_web_search": req.use_web_search,
+            "web_search_mode": req.web_search_mode or ("on" if req.use_web_search else "off"),
+            "similarity_threshold": req.similarity_threshold,
+            "pinecone_top_k": req.pinecone_top_k,
             "tavily_max_results": req.tavily_max_results,
             "pinecone_docs": [],
             "tavily_docs": [],

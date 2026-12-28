@@ -102,16 +102,16 @@ uv run python web_search.py# test Tavily search directly
 ## 🧠 Workflow
 
 ```text
-START → pii_guardrail → pinecone ─┬─(use_web_search=True)→ web_search → generate → END
-                                  └─(use_web_search=False)────────────→ generate → END
+START → pii_guardrail → pinecone ─┬─(web_search_mode ON, or AUTO & top KB score < similarity_threshold)→ web_search → generate → END
+                                  └─(OFF, or AUTO & top KB score >= similarity_threshold)──────────────────────→ generate → END
 ```
 
 | Node | What it does |
 |---|---|
 | `pii_guardrail` | Masks PII in the query via `mask_pii()` and records `pii_detected: true/false` in `workflow_trace`. |
 | `pinecone` | Embeds the sanitized query and retrieves top-K chunks (`RAG_TOP_K` in `config.py`) with % scores. |
-| `web_search` | Calls Tavily with `tavily_max_results` when web search is enabled. |
-| `generate` | Builds a numbered-context prompt (`[1]`, `[2]`, …), calls LiteLLM with fallbacks + caching, and returns the answer, citations, and trace. Internal KB chunks are labelled authoritative and web results supplementary; on conflict the internal KB wins and both sources are cited. |
+| `web_search` | Calls Tavily with `tavily_max_results` when routing decides web search is needed, and records the routing reason in the trace. |
+| `generate` | Builds a numbered-context prompt (`[1]`, `[2]`, …), calls LiteLLM with fallbacks + caching, and returns the answer, citations, and trace. Internal KB chunks are labelled authoritative and web results supplementary; on conflict the internal KB wins and both sources are cited. In Auto mode, KB chunks below `similarity_threshold` are dropped from context once Tavily is routed in. |
 
 State is persisted per `thread_id` with LangGraph's in-memory `MemorySaver`.
 
@@ -176,9 +176,11 @@ Request fields:
 |---|---|---|---|
 | `query` | string | — | Required. PII is masked before retrieval. |
 | `thread_id` | string | `"session-1"` | Used as the LangGraph checkpointer thread. |
-| `use_web_search` | bool | `true` | Toggles the Tavily node. |
+| `use_web_search` | bool | `true` | Legacy toggle used only when `web_search_mode` is omitted. |
+| `web_search_mode` | `"on"` \| `"off"` \| `"auto"` | derived from `use_web_search` | `on` = always call Tavily, `off` = never, `auto` = call Tavily only when top Pinecone match is below `similarity_threshold`. |
+| `similarity_threshold` | float (0–100) | `60` | Auto-mode cutoff on top KB `score_pct`; sub-threshold KB chunks are excluded from context. |
 | `tavily_max_results` | int (1–10) | `3` | Passed to Tavily. |
-| `pinecone_top_k` | int (1–10) | `4` | Accepted by the request schema; retrieval currently uses `RAG_TOP_K` from `config.py`. |
+| `pinecone_top_k` | int (1–10) | `4` | Number of top chunks retrieved from Pinecone (overrides `RAG_TOP_K` per request). |
 
 Example:
 
@@ -188,7 +190,8 @@ curl -X POST http://localhost:8000/api/chat \
   -d '{
     "query": "What is the remote working policy?",
     "thread_id": "session-1",
-    "use_web_search": true,
+    "web_search_mode": "auto",
+    "similarity_threshold": 60,
     "tavily_max_results": 3,
     "pinecone_top_k": 4
   }'

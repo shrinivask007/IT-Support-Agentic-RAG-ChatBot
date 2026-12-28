@@ -96,7 +96,8 @@ export default function ChatArea({
   setQuery,
   loading,
   pineconeTopK,
-  useWebSearch,
+  webSearchMode,
+  similarityThreshold,
   tavilyMaxResults,
   onSend,
   onInspectTrace,
@@ -251,9 +252,13 @@ export default function ChatArea({
                   <span className="pill-dot" />
                   KB top_k={pineconeTopK}
                 </span>
-                <span className={useWebSearch ? 'composer-pill wb' : 'composer-pill off'}>
+                <span className={webSearchMode === 'off' ? 'composer-pill off' : 'composer-pill wb'}>
                   <span className="pill-dot" />
-                  {useWebSearch ? 'Web: ON (' + tavilyMaxResults + ')' : 'Web: OFF'}
+                  {webSearchMode === 'off'
+                    ? 'Web: OFF'
+                    : webSearchMode === 'auto'
+                    ? `Web: AUTO (<${similarityThreshold}%)`
+                    : `Web: ON (${tavilyMaxResults})`}
                 </span>
               </div>
               <button

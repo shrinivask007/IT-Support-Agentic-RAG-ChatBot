@@ -29,7 +29,7 @@ export const STATIC_FILES = [
 export const STATIC_WORKFLOW = [
   {
     "heading": "Intent & Query Guardrail",
-    "text": "Guardrail : PII_Detected"
+    "text": "Guardrail : PII_Detection"
   },
   {
     "heading": "Pinecone Vector Retrieval",
